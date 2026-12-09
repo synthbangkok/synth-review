@@ -1,0 +1,66 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"><meta name="robots" content="noindex"><title>Synth Bangkok – รับของ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Sarabun",sans-serif;background:#F5F1EB;color:#1d2b2e;font-size:16px}
+header{background:#005566;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:2}
+header b{font-size:19px}header div{font-size:13px;opacity:.85;margin-top:2px}
+.wrap{padding:10px 10px 120px}.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;border:2px solid #e3ddd3}
+.card.full{border-color:#2e8b57;background:#eef8f1}.card.part{border-color:#d98c00;background:#fff7e6}
+.nm{font-weight:600;font-size:17px}.sub{font-size:13px;color:#5b6b6e;margin-top:3px}
+.btns{display:flex;gap:8px;margin-top:10px}.btns button{flex:1;padding:12px 4px;border-radius:10px;border:1px solid #c9c2b6;background:#fff;font-size:15px}
+.full .b-full{background:#2e8b57;color:#fff;border-color:#2e8b57}.part .b-part{background:#d98c00;color:#fff;border-color:#d98c00}
+input{width:100%;margin-top:8px;padding:12px;font-size:16px;border-radius:8px;border:1px solid #d98c00}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;border-top:1px solid #ddd;display:flex;gap:8px;z-index:3}
+.bar button{flex:1;padding:15px;font-size:16px;border-radius:10px;border:0}
+#all{background:#e7f3f4;color:#005566}#go{background:#005566;color:#fff;font-weight:600}#go:disabled{opacity:.4}
+.msg{padding:30px 20px;text-align:center;font-size:17px;line-height:1.6;white-space:pre-line}
+.help{font-size:13px;color:#5b6b6e;margin:4px 2px 10px;line-height:1.5}
+.sec{display:flex;justify-content:space-between;align-items:center;width:100%;padding:22px 18px;margin-bottom:12px;border-radius:14px;border:2px solid #005566;background:#fff;font-size:20px;font-weight:600;color:#005566}.sec small{font-size:14px;font-weight:400;color:#5b6b6e}
+.back{background:none;border:0;color:#005566;font-size:15px;padding:6px 2px}.sech{font-size:20px;font-weight:700;color:#005566;margin:4px 2px 2px}
+</style></head><body>
+<header><b>📥 รับของ / Receive goods</b><div id="scope"></div></header>
+<div id="app" class="wrap"></div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbzlICiDYP1J6mULiir-serLxJ9QvEqGHNxdsMCImLxWAISytvSbvBsMz2n1H5vTjc_V/exec";
+var TOK=(new URLSearchParams(location.search).get("t")||"").replace(/[^a-f0-9]/g,""), STATE="", ITEMS=[], pick={}, SEC=null;
+var SECS=[["kit","🍳 ครัว","Kitchen"],["svc","🍽️ บริการ","Service"],["bar","🍸 บาร์","Bar"]];
+function api(p){return fetch(API+"?"+p,{credentials:"omit",redirect:"follow"}).then(function(r){return r.json()})}
+var app=document.getElementById('app');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function msg(t){app.innerHTML='<div class="msg">'+esc(t)+'</div>';var b=document.querySelector('.bar');if(b)b.remove();}
+function home(){SEC=null;var b=document.querySelector('.bar');if(b)b.style.display='none';
+  var h='<div class="help">เลือกแผนก / Choose a section</div>';
+  SECS.forEach(function(x){var its=ITEMS.filter(function(o){return (o.grp||'kit')===x[0]});if(!its.length){h+='<button class="sec" disabled style="opacity:.4"><span>'+x[1]+' / '+x[2]+'</span><small>ไม่มีของรอรับ</small></button>';return;}
+    var done=its.filter(function(o){return pick[o.n]}).length;
+    h+='<button class="sec" onclick="openSec(\''+x[0]+'\')"><span>'+x[1]+' / '+x[2]+'</span><small>'+its.length+' รายการ'+(done?' · เลือกแล้ว '+done:'')+'</small></button>';});
+  app.innerHTML=h;window.scrollTo(0,0);}
+function openSec(k){SEC=k;var b=document.querySelector('.bar');if(b)b.style.display='flex';draw();window.scrollTo(0,0);}
+function mine(){return ITEMS.filter(function(o){return (o.grp||'kit')===SEC})}
+function draw(){
+  var sx=SECS.filter(function(x){return x[0]===SEC})[0]||SECS[0];
+  var h='<button class="back" onclick="home()">← เลือกแผนกอื่น / Other sections</button><div class="sech">'+sx[1]+' / '+sx[2]+'</div><div class="help">กด <b>ครบ</b> = ของมาครบ · <b>ไม่ครบ</b> = ใส่จำนวนที่ได้ · ไม่มา = ไม่ต้องกด (ยกไปรอบหน้า)<br>Full = all arrived · Part = type what came · Not arrived = leave it</div>';
+  mine().forEach(function(o){
+    var p=pick[o.n], cls=p?(p.full?'full':'part'):'';
+    h+='<div class="card '+cls+'" id="c'+o.n+'"><div class="nm">'+esc(o.item)+'</div>'+
+      '<div class="sub">สั่ง / Ordered: <b>'+esc(o.qty)+'</b> · '+esc(o.div)+' · #'+o.n+' · '+esc(o.since)+(o.got?' · ได้แล้ว '+esc(o.got):'')+'</div>'+
+      '<div class="btns"><button class="b-full" onclick="tap('+o.n+',1)">✅ ครบ</button><button class="b-part" onclick="tap('+o.n+',0)">🔢 ไม่ครบ</button></div>'+
+      (p&&!p.full?'<input id="q'+o.n+'" placeholder="ได้กี่? เช่น 5 kg / How much came?" value="'+esc(p.q||'')+'" oninput="pick['+o.n+'].q=this.value;upd()">':'')+'</div>';
+  });
+  app.innerHTML=h;upd();
+}
+function tap(n,full){var p=pick[n];if(p&&!!p.full===!!full)delete pick[n];else pick[n]={full:!!full,q:''};draw();if(!full&&pick[n]){var i=document.getElementById('q'+n);if(i)i.focus();}}
+function upd(){var k=Object.keys(pick),g=document.getElementById('go');var bad=k.some(function(n){return !pick[n].full&&!String(pick[n].q).trim()});
+  g.disabled=!k.length||bad;g.textContent=k.length?(bad?'ใส่จำนวนที่ได้ก่อน':'ยืนยัน '+k.length+' รายการ / Confirm'):'ยืนยัน / Confirm';}
+function all(){mine().forEach(function(o){pick[o.n]={full:true,q:''}});draw();}
+function go(){var k=Object.keys(pick);if(!k.length)return;var g=document.getElementById('go');
+  if(!g.dataset.sure){g.dataset.sure=1;g.textContent='แตะอีกครั้งเพื่อยืนยัน / Tap again';return;}
+  g.disabled=true;g.textContent='กำลังบันทึก… / Saving…';
+  var items=k.map(function(n){return{n:+n,q:pick[n].full?'':String(pick[n].q).trim()}});
+  api("rcvapi=submit&rcv="+TOK+"&items="+encodeURIComponent(JSON.stringify(items))).then(function(r){msg((r.ok?'✅ ':'⚠️ ')+r.msg+'\n\nปิดหน้านี้ได้เลย / You can close this page.')}).catch(function(e){g.disabled=false;delete g.dataset.sure;upd();alertBox('⚠️ '+(e&&e.message||e))});}
+function alertBox(t){var d=document.createElement('div');d.className='card part';d.textContent=t;app.prepend(d);window.scrollTo(0,0);}
+msg("กำลังโหลด… / Loading…");
+api("rcvapi=list&rcv="+TOK).then(function(d){STATE=d.state;ITEMS=d.items||[];document.getElementById("scope").textContent=d.scope||"";
+if(STATE==='gone')msg('ลิงก์หมดอายุ\nกด "รับของ" ใน LINE ใหม่\n\nLink expired. Type "receive" in LINE again.');
+else if(STATE==='noperm')msg('การรับของสำหรับหัวหน้าแผนกและผู้จัดการ\nReceiving is for division heads and managers.');
+else if(!ITEMS.length)msg('✅ ไม่มีของรอรับ\nNothing waiting to be received.');
+else{document.body.insertAdjacentHTML('beforeend','<div class="bar"><button id="all" onclick="all()">✅ ครบทั้งแผนก</button><button id="go" onclick="go()">ยืนยัน / Confirm</button></div>');upd();var gs=SECS.filter(function(x){return ITEMS.some(function(o){return (o.grp||'kit')===x[0]})});home();}}).catch(function(e){msg("⚠️ โหลดไม่ได้ ลองใหม่ / Could not load, try again.\n"+(e&&e.message||e))});
+</script></body></html>
